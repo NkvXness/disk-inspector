@@ -27,7 +27,7 @@ export function Sidebar() {
 
       <div className="sidebar-note">
         <span>Read-only mode</span>
-        <p>Disk Inspector v1 is designed for inspection, not cleanup.</p>
+        <p>Disk Inspector v1 is designed for inspection, not file changes.</p>
       </div>
     </aside>
   );
