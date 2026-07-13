@@ -27,11 +27,21 @@ Build the frontend:
 npm run build
 ```
 
+Lint and typecheck the frontend:
+
+```bash
+npm run lint
+npm run typecheck
+```
+
 Check the Rust side:
 
 ```bash
 cd src-tauri
+cargo fmt --check
 cargo check
+cargo clippy -- -D warnings
+cargo test
 ```
 
 ## Project Structure
@@ -45,6 +55,7 @@ src-tauri/            Tauri and Rust application shell
 
 ## Status
 
-Day 1 bootstrap is complete once the application builds and the initial shell
-renders. Scanner models and recursive disk traversal are planned for later
-development days.
+Day 2 development tooling is in place once frontend linting, TypeScript checks,
+Rust formatting, Clippy, Rust tests, and GitHub Actions validation all run.
+Scanner models and recursive disk traversal are planned for later development
+days.
