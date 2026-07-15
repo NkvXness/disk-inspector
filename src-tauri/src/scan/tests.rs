@@ -3,6 +3,7 @@ use std::path::PathBuf;
 use super::{
     errors::ScanError,
     model::{FileEntry, NodeKind, ScanRequest, ScanSummary},
+    scanner::scan_directory,
 };
 
 #[test]
@@ -62,4 +63,59 @@ fn scan_errors_are_serializable_and_displayable() {
 
     assert!(serialized.contains("rootNotDirectory"));
     assert!(error.to_string().contains("/tmp/file.txt"));
+}
+
+#[test]
+fn scanner_rejects_missing_root() {
+    let temp_dir = tempfile::tempdir().expect("temp dir should be created");
+    let missing_path = temp_dir.path().join("missing");
+    let request = ScanRequest::new(missing_path.clone());
+
+    let error = scan_directory(&request).expect_err("missing root should fail");
+
+    assert_eq!(error, ScanError::RootNotFound { path: missing_path });
+}
+
+#[test]
+fn scanner_rejects_file_root() {
+    let temp_dir = tempfile::tempdir().expect("temp dir should be created");
+    let file_path = temp_dir.path().join("file.txt");
+    std::fs::write(&file_path, b"not a directory").expect("file should be written");
+    let request = ScanRequest::new(file_path.clone());
+
+    let error = scan_directory(&request).expect_err("file root should fail");
+
+    assert_eq!(error, ScanError::RootNotDirectory { path: file_path });
+}
+
+#[test]
+fn scanner_counts_empty_root_directory() {
+    let temp_dir = tempfile::tempdir().expect("temp dir should be created");
+    let request = ScanRequest::new(temp_dir.path());
+
+    let summary = scan_directory(&request).expect("empty directory should scan");
+
+    assert_eq!(summary.root_path, temp_dir.path());
+    assert_eq!(summary.file_count, 0);
+    assert_eq!(summary.directory_count, 1);
+    assert_eq!(summary.total_size_bytes, 0);
+    assert_eq!(summary.skipped_entry_count, 0);
+}
+
+#[test]
+fn scanner_counts_nested_files_and_directories() {
+    let temp_dir = tempfile::tempdir().expect("temp dir should be created");
+    let nested_dir = temp_dir.path().join("nested");
+    std::fs::create_dir(&nested_dir).expect("nested dir should be created");
+    std::fs::write(temp_dir.path().join("root.bin"), [1_u8, 2, 3])
+        .expect("root file should be written");
+    std::fs::write(nested_dir.join("child.bin"), [4_u8, 5]).expect("nested file should be written");
+    let request = ScanRequest::new(temp_dir.path());
+
+    let summary = scan_directory(&request).expect("nested directory should scan");
+
+    assert_eq!(summary.file_count, 2);
+    assert_eq!(summary.directory_count, 2);
+    assert_eq!(summary.total_size_bytes, 5);
+    assert_eq!(summary.skipped_entry_count, 0);
 }
